@@ -48,32 +48,12 @@ install_box2d_linux_lib :: (build_path: string, debug: bool) -> bool {
     LINUX_BIN_DIR := "linux/bin";
     make_directory_if_it_does_not_exist(LINUX_BIN_DIR, true);
 
-    dest := tprint(ifx debug then "%/libbox2d.so" else "%/libbox2dd.so", LINUX_BIN_DIR);
-
-    if file_exists(dest) {
-        if !file_delete(dest) {
-            log_error("Failed to delete old \"%\"", dest);
-            return false;
-        }
+    box2d_bin_dir := tprint("%/bin", build_path); 
+    if !copy_directory(box2d_bin_dir, LINUX_BIN_DIR) {
+        log_error("failed to copy % to %\n", box2d_bin_dir, LINUX_BIN_DIR);
+        return false;
     }
-
-    lib_name := ifx debug then "libbox2dd" else "libbox2d";
-    for candidate: string.[
-        tprint("%/bin/%.so", build_path, lib_name),
-        tprint("%/bin/%.so.0", build_path, lib_name),
-    ] {
-        if file_exists(candidate) {
-            if !copy_file(candidate, dest) {
-                log_error("Failed to copy \"%\" to \"%\"", candidate, dest);
-                return false;
-            }
-            print("Installed Box2D library to %\n", get_absolute_path(dest));
-            return true;
-        }
-    }
-
-    log_error("Could not find %.so in \"%/bin\"", lib_name, build_path);
-    return false;
+    return true;
 }
 
 build :: () {
@@ -87,27 +67,31 @@ build :: () {
         return;
     }
 
-    if !gen_bindings() {
+    if !generate_bindings(debug) {
         compiler_set_workspace_status(.FAILED);
         return;
     }
 }
 
-gen_bindings :: () -> bool {
+generate_bindings :: (debug: bool) -> bool {
     output_filename: string;
     opts: Generate_Bindings_Options;
 
     #if OS == .LINUX {
         output_filename = "linux/linux.jai";
         FOOTER :: #string EOF
-libbox2d :: #library "bin/libbox2d";
+#if DEBUG {
+    libbox2dd :: #library "bin/libbox2dd";
+} else {
+    libbox2d :: #library "bin/libbox2d";
+}
 EOF;
         opts.footer = FOOTER;
         opts.generate_library_declarations = false;
         opts.generate_compile_time_struct_checks = false;
         array_add(*opts.library_search_paths, get_absolute_path("linux/bin"));
         array_add(*opts.library_search_paths, get_absolute_path("Box2d/build/src"));
-        array_add(*opts.libraries, .{filename="libbox2d.so"});
+        array_add(*opts.libraries, .{filename=ifx debug then "libbox2dd.so" else "libbox2d.so"});
         array_add(*opts.include_paths, "Box2d/include");
         array_add(*opts.source_files, "Box2d/include/box2d/box2d.h");
         array_add(*opts.source_files, "Box2d/include/box2d/math_functions.h");
