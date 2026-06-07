@@ -48,7 +48,8 @@ install_box2d_linux_lib :: (build_path: string, debug: bool) -> bool {
     LINUX_BIN_DIR := "linux/bin";
     make_directory_if_it_does_not_exist(LINUX_BIN_DIR, true);
 
-    dest := tprint("%/libbox2d.so", LINUX_BIN_DIR);
+    dest := tprint(ifx debug then "%/libbox2d.so" else "%/libbox2dd.so", LINUX_BIN_DIR);
+
     if file_exists(dest) {
         if !file_delete(dest) {
             log_error("Failed to delete old \"%\"", dest);
@@ -58,8 +59,8 @@ install_box2d_linux_lib :: (build_path: string, debug: bool) -> bool {
 
     lib_name := ifx debug then "libbox2dd" else "libbox2d";
     for candidate: string.[
-        tprint("%/src/%.so", build_path, lib_name),
-        tprint("%/src/%.so.0", build_path, lib_name),
+        tprint("%/bin/%.so", build_path, lib_name),
+        tprint("%/bin/%.so.0", build_path, lib_name),
     ] {
         if file_exists(candidate) {
             if !copy_file(candidate, dest) {
@@ -71,7 +72,7 @@ install_box2d_linux_lib :: (build_path: string, debug: bool) -> bool {
         }
     }
 
-    log_error("Could not find %.so in \"%/src\"", lib_name, build_path);
+    log_error("Could not find %.so in \"%/bin\"", lib_name, build_path);
     return false;
 }
 
