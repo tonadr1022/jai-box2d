@@ -1,4 +1,4 @@
-if OS == .LINUX {
+#if OS == .LINUX {
     #load "linux/linux.jai";
 } else if OS == .WINDOWS {
     #load "windows/windows.jai";
