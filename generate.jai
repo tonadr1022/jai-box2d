@@ -80,13 +80,12 @@ generate_bindings :: (debug: bool) -> bool {
     #if OS == .LINUX {
         output_filename = "linux/linux.jai";
         FOOTER :: #string EOF
-#if DEBUG {
-    libbox2dd :: #library "bin/libbox2dd";
-} else {
-    libbox2d :: #library "bin/libbox2d";
-}
+libbox2d :: #library "bin/libbox2d";
 EOF;
-        opts.footer = FOOTER;
+        FOOTER_DEBUG :: #string EOF
+libbox2dd :: #library "bin/libbox2dd";
+EOF;
+        opts.footer = ifx debug then FOOTER_DEBUG else FOOTER;
         opts.generate_library_declarations = false;
         opts.generate_compile_time_struct_checks = false;
         array_add(*opts.library_search_paths, get_absolute_path("linux/bin"));
